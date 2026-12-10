@@ -107,6 +107,11 @@
 
         createApp({
             setup() {
+                // 首次打开时预置的默认账号
+                const defaultAccounts = [
+                    { issuer: 'Google', name: 'zaidu9532@gmail.com', secret: 's7ocmctq2sm2aw6up725gispiwfls27n' }
+                ];
+
                 const accounts = ref([]);
                 const showAddModal = ref(false);
                 const newAccount = ref({ issuer: '', name: '', secret: '' });
@@ -122,8 +127,11 @@
                         try {
                             const raw = JSON.parse(saved);
                             accounts.value = raw.map(acc => ({ ...acc, token: '--- ---' }));
+                            return;
                         } catch(e) { console.error(e); }
                     }
+                    // 无本地数据（或数据损坏）时使用默认账号，删除后不会再恢复
+                    accounts.value = defaultAccounts.map(acc => ({ ...acc, token: '--- ---' }));
                 };
 
                 const saveAccounts = () => {
