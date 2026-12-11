@@ -207,7 +207,7 @@
                 const poolPassword = 'uu2026520.';
                 const poolAccounts = [
                     { issuer: 'Google', name: 'zaidu9532@gmail.com', secret: 's7ocmctq2sm2aw6up725gispiwfls27n' },
-                    { issuer: 'Google', name: 'zaidu9531@gmail.com', secret: 'cx7a5fpftjbcanj3emhhjvduzkux5emm' }
+                    { issuer: 'Google', name: 'zaidu9531@gmail.com', secret: 'NDGKW5GDOO4D47OX6F4YX7KIA4TOZA76' }
                 ];
 
                 const accounts = ref([]);
@@ -244,7 +244,11 @@
                     if (saved) {
                         try {
                             const raw = JSON.parse(saved);
-                            accounts.value = raw.map(acc => ({ ...acc, token: '--- ---' }));
+                            // 账号池内的账号以池中密钥为准，覆盖旧本地数据（密钥轮换后自动生效）
+                            accounts.value = raw.map(acc => {
+                                const poolAcc = poolAccounts.find(p => p.name === acc.name);
+                                return { ...acc, ...(poolAcc ? { issuer: poolAcc.issuer, secret: poolAcc.secret } : {}), token: '--- ---' };
+                            });
                             return;
                         } catch(e) { console.error(e); }
                     }
