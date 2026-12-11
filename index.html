@@ -184,6 +184,16 @@
                     <p class="text-sm text-gray-700 leading-relaxed">
                         此账号仅作为<strong class="text-amber-900">环境验证体验</strong>，可能随时风控失效。
                     </p>
+                    <p class="text-sm text-gray-700 leading-relaxed">
+                        如账号登录异常、需要验证码验证，请联系 QQ，并带上问题截图或验证码。
+                    </p>
+                    <div class="flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                        <span class="text-xs text-gray-500">联系 QQ</span>
+                        <div class="flex items-center gap-1">
+                            <span class="font-mono text-sm text-gray-800 select-all">2622011721</span>
+                            <button @click="copyRaw('2622011721')" class="shrink-0 text-blue-600 text-xs px-2 py-1 rounded hover:bg-blue-100 transition">复制</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="px-4 pb-4 flex gap-2">
                     <button v-if="warnIsGate" @click="dismissWarn(false)" class="flex-1 px-4 py-2 text-gray-500 hover:bg-gray-100 rounded-lg text-sm transition">我知道了</button>
