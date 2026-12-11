@@ -131,19 +131,26 @@
                     <div v-if="guideStep === 0" class="space-y-3">
                         <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="text-xs text-gray-500">Google 账号</div>
-                                    <div class="font-mono text-sm text-gray-800 truncate select-all">zaidu9532@gmail.com</div>
-                                </div>
-                                <button @click="copyRaw('zaidu9532@gmail.com')" class="shrink-0 text-blue-600 text-xs px-2 py-1 rounded hover:bg-blue-100 transition">复制</button>
+                                <div class="text-xs text-gray-500 font-medium">公共账号池 · {{ poolAccounts.length }} 个，任选其一</div>
+                                <button @click="importPool" class="shrink-0 text-blue-600 text-xs px-2 py-0.5 rounded hover:bg-blue-100 transition">全部添加</button>
                             </div>
-                            <div class="border-t border-gray-200"></div>
+                            <template v-for="poolAcc in poolAccounts" :key="poolAcc.name">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="font-mono text-sm text-gray-800 truncate select-all">{{ poolAcc.name }}</div>
+                                    <div class="shrink-0 flex items-center gap-1">
+                                        <span v-if="hasAccount(poolAcc.name)" class="text-xs text-gray-400 px-1">已在列表</span>
+                                        <button v-else @click="addFromPool(poolAcc)" class="text-blue-600 text-xs px-2 py-1 rounded hover:bg-blue-100 transition">添加</button>
+                                        <button @click="copyRaw(poolAcc.name)" class="text-blue-600 text-xs px-2 py-1 rounded hover:bg-blue-100 transition">复制</button>
+                                    </div>
+                                </div>
+                                <div class="border-t border-gray-200"></div>
+                            </template>
                             <div class="flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <div class="text-xs text-gray-500">密码</div>
-                                    <div class="font-mono text-sm text-gray-800 select-all">uu2026520.</div>
+                                    <div class="text-xs text-gray-500">密码（账号池通用）</div>
+                                    <div class="font-mono text-sm text-gray-800 select-all">{{ poolPassword }}</div>
                                 </div>
-                                <button @click="copyRaw('uu2026520.')" class="shrink-0 text-blue-600 text-xs px-2 py-1 rounded hover:bg-blue-100 transition">复制</button>
+                                <button @click="copyRaw(poolPassword)" class="shrink-0 text-blue-600 text-xs px-2 py-1 rounded hover:bg-blue-100 transition">复制</button>
                             </div>
                         </div>
                         <img src="https://uu.fp.ps.netease.com/file/6b1a4c3dbc37054f8da293f8DWJkB7Hl07" alt="UU 空间添加谷歌账号" loading="lazy" class="w-full h-auto rounded-lg border border-gray-200">
@@ -196,9 +203,11 @@
 
         createApp({
             setup() {
-                // 首次打开时预置的默认账号
-                const defaultAccounts = [
-                    { issuer: 'Google', name: 'zaidu9532@gmail.com', secret: 's7ocmctq2sm2aw6up725gispiwfls27n' }
+                // UU 公共账号池：引导共用，密码统一
+                const poolPassword = 'uu2026520.';
+                const poolAccounts = [
+                    { issuer: 'Google', name: 'zaidu9532@gmail.com', secret: 's7ocmctq2sm2aw6up725gispiwfls27n' },
+                    { issuer: 'Google', name: 'zaidu9531@gmail.com', secret: 'cx7a5fpftjbcanj3emhhjvduzkux5emm' }
                 ];
 
                 const accounts = ref([]);
@@ -217,7 +226,7 @@
                 const guideSteps = [
                     {
                         title: '第 1 步 · 在 UU 空间添加谷歌账号',
-                        desc: '打开 UU 空间 → 账号管理 → 添加账号 → 选择 Google，用下面的公共账号登录。'
+                        desc: '打开 UU 空间 → 账号管理 → 添加账号 → 选择 Google，从下面公共账号池任选一个登录。'
                     },
                     {
                         title: '第 2 步 · 在这里获取 6 位验证码',
@@ -239,8 +248,8 @@
                             return;
                         } catch(e) { console.error(e); }
                     }
-                    // 无本地数据（或数据损坏）时使用默认账号，删除后不会再恢复
-                    accounts.value = defaultAccounts.map(acc => ({ ...acc, token: '--- ---' }));
+                    // 无本地数据（或数据损坏）时预置整个账号池，删除后不会再恢复
+                    accounts.value = poolAccounts.map(acc => ({ ...acc, token: '--- ---' }));
                 };
 
                 const saveAccounts = () => {
@@ -302,6 +311,34 @@
                         accounts.value.splice(index, 1);
                         saveAccounts();
                     }
+                };
+
+                // 账号池：逐个加入列表（已存在则跳过）
+                const hasAccount = (name) => accounts.value.some(acc => acc.name === name);
+                const addFromPool = (poolAcc) => {
+                    if (hasAccount(poolAcc.name)) return;
+                    accounts.value.push({ ...poolAcc, token: '...' });
+                    saveAccounts();
+                    updateTokens();
+                    toastMsg.value = '已添加到列表';
+                    setTimeout(() => toastMsg.value = '', 1500);
+                };
+                const importPool = () => {
+                    let added = 0;
+                    poolAccounts.forEach(poolAcc => {
+                        if (!hasAccount(poolAcc.name)) {
+                            accounts.value.push({ ...poolAcc, token: '...' });
+                            added++;
+                        }
+                    });
+                    if (!added) {
+                        toastMsg.value = '账号池已全部添加';
+                    } else {
+                        saveAccounts();
+                        updateTokens();
+                        toastMsg.value = `已添加 ${added} 个账号`;
+                    }
+                    setTimeout(() => toastMsg.value = '', 1500);
                 };
 
                 const formatToken = (token) => (!token || token.length !== 6) ? token : token.slice(0, 3) + ' ' + token.slice(3);
@@ -426,7 +463,8 @@
                     progressOffset, deleteAccount, formatToken, copy, toastMsg,
                     openAddModal, fileInput, triggerFileUpload, handleFileUpload,
                     showGuide, guideStep, guideSteps, openGuide, closeGuide, nextStep, prevStep,
-                    showWarn, warnIsGate, openWarn, dismissWarn, copyRaw
+                    showWarn, warnIsGate, openWarn, dismissWarn, copyRaw,
+                    poolAccounts, poolPassword, hasAccount, addFromPool, importPool
                 };
             }
         }).mount('#app');
